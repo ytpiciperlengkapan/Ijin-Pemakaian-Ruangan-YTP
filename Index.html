@@ -59,8 +59,6 @@
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); background-color: #ffffff; box-shadow: 0 0 0 3px rgba(0,75,147,0.15); }
         textarea { resize: vertical; min-height: 100px; }
 
-        .inline-warning { display: none; margin-top: 10px; padding: 12px 14px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-left-width: 4px; border-radius: 8px; color: var(--warn-text); font-size: 13px; line-height: 1.5; animation: fadeIn 0.3s ease-in-out; }
-
         .radio-group { display: flex; gap: 20px; padding-top: 5px; }
         .radio-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; font-weight: 500; margin-bottom: 0; }
 
@@ -83,8 +81,7 @@
         .popup-card { background: white; padding: 40px; border-radius: 16px; max-width: 500px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); max-height: 90vh; overflow-y: auto; }
         .popup-card h2 { margin-bottom: 15px; font-size: 24px; }
         .popup-card.success h2 { color: #10B981; }
-        .popup-card.late h2 { color: #d97706; }
-        .popup-card.error h2 { color: #dc2626; }
+                .popup-card.error h2 { color: #dc2626; }
         .popup-card p { font-size: 16px; color: #4B5563; margin-bottom: 25px; line-height: 1.5; }
         .btn-close-popup { background-color: var(--primary-color); color: white; border: none; padding: 12px 30px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
         .btn-close-popup:hover { background-color: var(--secondary-color); }
@@ -162,7 +159,6 @@
             <div class="form-group">
                 <label for="tanggalAcara">Tanggal Pelaksanaan</label>
                 <input type="date" id="tanggalAcara" name="Tanggal Pelaksanaan Acara" required>
-                <div id="warnTanggal" class="inline-warning" role="alert"></div>
             </div>
 
             <div class="form-group grid-2">
@@ -254,70 +250,11 @@
     // ======================================================================
     //  KONFIGURASI: cukup ubah 1 nilai di bawah ini
     // ======================================================================
-    var EXEC_URL = "URL_EXEC_BARU";   // URL Web App (…/exec) hasil Deploy
+    var EXEC_URL = "https://script.google.com/macros/s/AKfycby6swK-oN54v_OL1pYZGvzJxJaJCvHHG_PEI4Y0UJqm9Tb3atmFkCPpabEKbN8_gw/exec";   // URL Web App (…/exec) hasil Deploy
 
     document.getElementById('formJadwal').action = EXEC_URL;
     document.documentElement.style.setProperty('--logo-url', 'url("' + document.getElementById('logoImg').src + '")');
 
-    var BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
-                 "Agustus", "September", "Oktober", "November", "Desember"];
-    var CUTOFF_HOUR = 16; // Selasa pukul 16.00 WIB
-    var DAY_MS = 86400000;
-
-    // ------------------------------------------------------------------
-    // Hitung periode terkunci (cermin logika Apps Script; server tetap penentu akhir)
-    // ------------------------------------------------------------------
-    function formatTanggalIndo(ms) {
-        var d = new Date(ms);
-        return d.getUTCDate() + " " + BULAN[d.getUTCMonth()] + " " + d.getUTCFullYear();
-    }
-
-    function hitungPeriodeTerkunci() {
-        var parts = {};
-        new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Asia/Jakarta',
-            year: 'numeric', month: 'numeric', day: 'numeric',
-            hour: 'numeric', hourCycle: 'h23'
-        }).formatToParts(new Date()).forEach(function(p) { parts[p.type] = p.value; });
-
-        var today = Date.UTC(+parts.year, +parts.month - 1, +parts.day);
-        var hour = (+parts.hour) % 24;
-        var dow = new Date(today).getUTCDay(); // 0=Min, 1=Sen, 2=Sel, ...
-
-        var sinceTuesday = (dow - 2 + 7) % 7;
-        if (dow === 2 && hour < CUTOFF_HOUR) sinceTuesday = 7;
-
-        var cycleStart = today - sinceTuesday * DAY_MS;
-        return {
-            cycleStart: cycleStart,
-            lockEnd: cycleStart + 6 * DAY_MS,
-            nextTuesday: cycleStart + 7 * DAY_MS
-        };
-    }
-
-    function cekTanggalInline() {
-        var val = document.getElementById('tanggalAcara').value; // yyyy-mm-dd
-        var box = document.getElementById('warnTanggal');
-        var m = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-
-        if (!m) { box.style.display = "none"; return; }
-
-        var eventDay = Date.UTC(+m[1], +m[2] - 1, +m[3]);
-        var p = hitungPeriodeTerkunci();
-
-        if (eventDay <= p.lockEnd) {
-            box.innerHTML = "⚠️ <strong>Tanggal ini masuk periode yang sudah terkunci</strong> (" +
-                formatTanggalIndo(p.cycleStart) + " s/d " + formatTanggalIndo(p.lockEnd) +
-                "). Pengajuan tetap kami terima, tetapi baru diproses pada <strong>Selasa, " +
-                formatTanggalIndo(p.nextTuesday) + "</strong> pukul 16.00.";
-            box.style.display = "block";
-        } else {
-            box.style.display = "none";
-        }
-    }
-
-    document.getElementById('tanggalAcara').addEventListener('change', cekTanggalInline);
-    document.getElementById('tanggalAcara').addEventListener('input', cekTanggalInline);
 
     // ------------------------------------------------------------------
     // Input tambahan untuk fasilitas tertentu
@@ -352,7 +289,6 @@
         document.getElementById('formJadwal').reset();
         ['boxKursi', 'boxMic', 'boxLainnya'].forEach(function(id) { document.getElementById(id).style.display = "none"; });
         ['detailKursi', 'detailMic', 'detailLainnya'].forEach(function(id) { document.getElementById(id).required = false; });
-        document.getElementById('warnTanggal').style.display = "none";
     }
 
     var resetSetelahTutup = false;
@@ -371,7 +307,7 @@
     document.getElementById('formJadwal').addEventListener('submit', function(e) {
         e.preventDefault();
 
-        if (EXEC_URL === "URL_EXEC_BARU" || !EXEC_URL) {
+        if (EXEC_URL === "https://script.google.com/macros/s/AKfycby6swK-oN54v_OL1pYZGvzJxJaJCvHHG_PEI4Y0UJqm9Tb3atmFkCPpabEKbN8_gw/exec" || !EXEC_URL) {
             alert("⚠️ URL Web App belum diisi. Hubungi admin.");
             return false;
         }
@@ -427,10 +363,7 @@
 
             pulihkanTombol();
 
-            if (data.status === "LATE") {
-                resetSetelahTutup = true;
-                tampilkanPopup("late", "⚠️ Pengajuan Diterima, Diproses Minggu Depan", data.message);
-            } else if (data.status === "SUCCESS") {
+            if (data.status === "SUCCESS") {
                 resetSetelahTutup = true;
                 tampilkanPopup("success", "✅ Terima Kasih",
                     "Data Anda sudah terekam dan sedang dalam pemeriksaan admin. " +
