@@ -307,7 +307,7 @@
     document.getElementById('formJadwal').addEventListener('submit', function(e) {
         e.preventDefault();
 
-        if (EXEC_URL === "https://script.google.com/macros/s/AKfycby6swK-oN54v_OL1pYZGvzJxJaJCvHHG_PEI4Y0UJqm9Tb3atmFkCPpabEKbN8_gw/exec" || !EXEC_URL) {
+        if (!EXEC_URL || EXEC_URL.indexOf("script.google.com/macros/") === -1) {
             alert("⚠️ URL Web App belum diisi. Hubungi admin.");
             return false;
         }
